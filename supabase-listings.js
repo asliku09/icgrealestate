@@ -10,6 +10,12 @@ var SupabaseListings = (function () {
   var PHOTO_BASE = SUPABASE_URL + '/storage/v1/object/public/listing-public/';
   var JSON_URL = 'ilanlar.json';
   var REFRESH_MS = 5 * 60 * 1000;
+  /* Blok 26.4: zengin ilan içeriği (portal metadata.description_html /
+     youtube_video_id) — Blok 25D migration'ının listing_public_content
+     view'ından okunur. View canlıda yoksa null → eski düz metin
+     davranışı aynen devam eder (fallback). */
+  var RICH_URL = SUPABASE_URL + '/rest/v1/listing_public_content?select=*';
+  var richMap = null; /* listing_id → {description_html, youtube_video_id} */
 
   var FEATURE_LABELS = {
     net: 'm² (Net)', brut: 'm² (Brüt)', m2: 'm²', binaM2: 'Bina m²',
@@ -67,7 +73,11 @@ var SupabaseListings = (function () {
       id: r.id,
       lines: lines,
       cover: urls.length ? urls[0] : '',
-      gallery: urls.length > 1 ? urls.slice(1) : []
+      gallery: urls.length > 1 ? urls.slice(1) : [],
+      /* Blok 26.4: düz açıklama satırı işareti — zengin HTML mevcutsa
+         bu satır specs tablosundan çıkarılıp ayrı biçimli blokta
+         gösterilir (listings.js). */
+      _descLine: r.description || ''
     };
   }
 
@@ -81,28 +91,6 @@ var SupabaseListings = (function () {
       .catch(function () { return []; });
   }
 
-  // GECICI TANI (kaldirilacak): localhost'ta her zaman gosterilir,
-  // prod'da asla gosterilmez. Yonlendirmede query kaybolsa da calisir.
-  function diagOn() {
-    try {
-      var h = window.location.hostname || '';
-      return h === 'localhost' || h === '127.0.0.1';
-    } catch (e) { return false; }
-  }
-  function diag(msg) {
-    try {
-      if (!diagOn()) return;
-      var el = document.getElementById('sbdiag-badge');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'sbdiag-badge';
-        el.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:9999;background:#14110d;color:#faf9f6;font-size:12px;padding:10px 12px;border-radius:8px;max-width:92vw;white-space:pre-wrap;';
-        document.body.appendChild(el);
-      }
-      el.textContent = 'SB-DIAG ' + new Date().toLocaleTimeString('tr-TR') + '\n' + msg;
-    } catch (e) { /* sessiz */ }
-  }
-
   function fetchView() {
     return fetch(SUPABASE_URL + '/rest/v1/public_listings?select=*', {
       headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + ANON_KEY }
@@ -112,13 +100,9 @@ var SupabaseListings = (function () {
         return res.json();
       })
       .then(function (rows) {
-        diag('view OK, satir=' + (Array.isArray(rows) ? rows.length : '?'));
         return (Array.isArray(rows) ? rows : []).map(toLegacy);
       })
-      .catch(function (err) {
-        diag('view HATA: ' + (err && err.message ? err.message : err));
-        return null;
-      });
+      .catch(function () { return null; });
   }
 
   function merge(dbRows, jsonRows) {
@@ -131,21 +115,53 @@ var SupabaseListings = (function () {
     return out;
   }
 
+  function fetchRich() {
+    return fetch(RICH_URL, {
+      headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + ANON_KEY }
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      })
+      .then(function (rows) {
+        var map = {};
+        (Array.isArray(rows) ? rows : []).forEach(function (r) {
+          if (r && r.listing_id) {
+            map[r.listing_id] = {
+              description_html: r.description_html || '',
+              youtube_video_id: r.youtube_video_id || ''
+            };
+          }
+        });
+        richMap = map;
+      })
+      .catch(function () { richMap = null; });
+  }
+
   function load() {
-    return Promise.all([fetchView(), fetchJson(JSON_URL)]).then(function (parts) {
+    return Promise.all([fetchView(), fetchJson(JSON_URL), fetchRich()]).then(function (parts) {
       var dbRows = parts[0];
       var payload = dbRows === null
         ? { listings: parts[1] }
         : { listings: merge(dbRows, parts[1]) };
+      /* Blok 26.4: zengin içerik ilanlara eklenir (yalnız DB satırları;
+         legacy json ilanlarında rich yok → fallback). Özet (_n) önbelleği
+         varsa da tazelenir — aksi halde yenilemede eski kopya kalır. */
+      if (payload.listings) {
+        payload.listings.forEach(function (l) {
+          var rich = richMap && richMap[l.id] ? richMap[l.id] : null;
+          if (rich) l._rich = rich;
+          else if (l._rich) delete l._rich;
+          if (l._n) l._n._rich = l._rich || null;
+        });
+      }
       window.__LISTINGS_FALLBACK__ = payload;
       return payload;
     });
   }
 
   function boot() {
-    diag('adapter yuklendi');
-    load().then(function (payload) {
-      diag('merge tamam, toplam=' + (payload.listings || []).length);
+    load().then(function () {
       if (window.ListingsApp) ListingsApp.init({ fetchUrl: '' });
       setInterval(function () {
         load();

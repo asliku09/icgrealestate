@@ -135,6 +135,10 @@ section.section{border-top:1px solid var(--line)}
 .team-phones a{text-decoration:none;color:var(--ink);font-weight:400}
 .team-phones a:hover{color:var(--gold-dark)}
 .team-phones small{color:var(--muted);font-size:.75rem;letter-spacing:1px;text-transform:uppercase}
+.team-contact{padding:2px 16px 20px;display:flex;justify-content:center;align-items:center;gap:18px}
+.team-contact a{color:var(--gold-dark);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.team-contact a:hover{transform:scale(1.15);color:var(--gold)}
+.team-contact svg{display:block}
 .team-skeleton{color:var(--muted);padding:20px}
 .team-updated{margin-top:16px;font-size:.8rem;color:var(--muted);text-align:center;letter-spacing:1px}
 
@@ -534,9 +538,11 @@ section.section{border-top:1px solid var(--line)}
     var sorted = list.slice().sort(function (a, b) { return ordIx(a.name) - ordIx(b.name); });
     grid.innerHTML = sorted.map(function (p) {
       var isBroker = /broker/i.test(p.role || '');
+      var SVG_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+      var ICON_PHONE = SVG_OPEN + '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>';
       var phones = '';
-      if (p.phoneOffice) phones += '<a href="' + telHref(p.phoneOffice) + '">📞 ' + p.phoneOffice + '</a><small>Ofis</small>';
-      if (p.phoneMobile) phones += '<a href="' + telHref(p.phoneMobile) + '">📱 ' + p.phoneMobile + '</a><small>Cep</small>';
+      if (p.phoneOffice) phones += '<a href="' + telHref(p.phoneOffice) + '" title="Ofis telefonu" aria-label="Ofis telefonu">' + ICON_PHONE + '</a>';
+      if (p.phoneMobile && p.phoneMobile !== p.phoneOffice) phones += '<a href="' + telHref(p.phoneMobile) + '" title="Telefon" aria-label="Telefon">' + ICON_PHONE + '</a>';
       var photo = p.photo
         ? '<img src="' + p.photo + '" alt="' + p.name + '" loading="lazy" onerror="this.parentNode.innerHTML=\'<div style=display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;color:#fff;font-weight:700>' + initials(p.name) + '</div>\'">'
         : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;color:#fff;font-weight:700">' + initials(p.name) + '</div>';
@@ -544,7 +550,7 @@ section.section{border-top:1px solid var(--line)}
         '<div class="team-photo">' + photo + '</div>' +
         '<h3>' + p.name + '</h3>' +
         '<span class="team-role' + (isBroker ? ' broker' : '') + '">' + (p.role || 'Danışman') + '</span>' +
-        '<div class="team-phones">' + phones + '</div>' +
+        '<div class="team-contact">' + phones + '</div>' +
         '</div>';
     }).join('');
     if (updated) updated.textContent = updatedAt ? 'Son güncelleme: ' + updatedAt : '';

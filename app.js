@@ -21,7 +21,36 @@
   }
 
   function signature(list) {
-    return JSON.stringify((list || []).map(function (p) { return [p.name, p.role, p.phoneOffice, p.phoneMobile, p.photo]; }));
+    return JSON.stringify((list || []).map(function (p) { return [p.name, p.role, p.phone, p.phoneOffice, p.phoneMobile, p.email, p.photo, p.bio, p.instagram, p.instagramHandle]; }));
+  }
+
+  // HTML attribute kacisi (DB degerleri title/href icinde kullanilir).
+  function escAttr(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Iletisim ikonlari: ince cizgisel SVG (emoji yok), altin/bronz ton.
+  // telefon -> tel:, e-posta -> mailto:, IG -> profil. Numara/adres/
+  // kullanici adi kartta acik metin OLMAZ; sadece ikon gorunur.
+  // Hem Supabase (phone/email) hem eski team.json (phoneOffice/phoneMobile)
+  // satirlariyla calisir.
+  var SVG_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICON_PHONE = SVG_OPEN + '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.5 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>';
+  var ICON_MAIL = SVG_OPEN + '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>';
+  var ICON_IG = SVG_OPEN + '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+
+  function contactIcons(p) {
+    var out = '';
+    var mobile = p.phone || p.phoneMobile || '';
+    var office = (!p.phone && p.phoneOffice) ? p.phoneOffice : '';
+    if (office && office === mobile) office = '';
+    if (mobile) out += '<a href="' + telHref(mobile) + '" title="Telefon" aria-label="Telefon">' + ICON_PHONE + '</a>';
+    if (office) out += '<a href="' + telHref(office) + '" title="Ofis telefonu" aria-label="Ofis telefonu">' + ICON_PHONE + '</a>';
+    var email = (p.email || '').replace(/["<>\s]/g, '');
+    if (email && email.indexOf('@') > 0) out += '<a href="mailto:' + escAttr(email) + '" title="E-posta" aria-label="E-posta">' + ICON_MAIL + '</a>';
+    var igHref = p.instagram || '';
+    if (igHref) out += '<a href="' + escAttr(igHref) + '" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram">' + ICON_IG + '</a>';
+    return out ? '<div class="team-contact">' + out + '</div>' : '';
   }
 
   function renderTeam(list, updatedAt) {
@@ -42,9 +71,6 @@
     var sorted = list.slice().sort(function (a, b) { return ordIx(a.name) - ordIx(b.name); });
     grid.innerHTML = sorted.map(function (p) {
       var isBroker = /broker/i.test(p.role || '');
-      var phones = '';
-      if (p.phoneOffice) phones += '<a href="' + telHref(p.phoneOffice) + '">📞 ' + p.phoneOffice + '</a><small>Ofis</small>';
-      if (p.phoneMobile) phones += '<a href="' + telHref(p.phoneMobile) + '">📱 ' + p.phoneMobile + '</a><small>Cep</small>';
       var photo = p.photo
         ? '<img src="' + p.photo + '" alt="' + p.name + '" loading="lazy" onerror="this.parentNode.innerHTML=\'<div style=display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;color:#fff;font-weight:700>' + initials(p.name) + '</div>\'">'
         : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3rem;color:#fff;font-weight:700">' + initials(p.name) + '</div>';
@@ -52,7 +78,8 @@
         '<div class="team-photo">' + photo + '</div>' +
         '<h3>' + p.name + '</h3>' +
         '<span class="team-role' + (isBroker ? ' broker' : '') + '">' + (p.role || 'Danışman') + '</span>' +
-        '<div class="team-phones">' + phones + '</div>' +
+        (p.bio ? '<p class="muted">' + p.bio + '</p>' : '') +
+        contactIcons(p) +
         '</div>';
     }).join('');
     if (updated) updated.textContent = updatedAt ? 'Son güncelleme: ' + updatedAt : '';
@@ -67,8 +94,21 @@
     }
   }
 
-  // 1) Sunucu üzerinden (http) taze team.json dene
+  // 1) Supabase public ekip (basarili olursa kullanilir)
+  // 2) Sunucu üzerinden (http) taze team.json
+  // 3) Gömülü yedek + canlı script tazeleme
   function fetchTeam() {
+    var sup = (typeof window.fetchTeamSupabase === 'function')
+      ? window.fetchTeamSupabase()
+      : Promise.reject(new Error('supabase yok'));
+    sup.then(function (team) {
+      applyPayload({ team: team, generatedAt: '' });
+    }).catch(function () {
+      fetchJsonTeam();
+    });
+  }
+
+  function fetchJsonTeam() {
     fetch(TEAM_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(applyPayload)
@@ -114,6 +154,56 @@
   // Yıl
   var y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
+
+  // Blok 24: Sayfanın başına ve sonuna gitme butonları.
+  // Sağ altta sabit; sol dikey şerit (telefon/WhatsApp) ile çakışmaz.
+  // Baş butonu sayfa kaydırıldığında, son butonu sayfanın sonuna
+  // yaklaşıldığında görünür; tıklamalar yumuşak kaydırma yapar.
+  (function () {
+    var wrap = document.createElement('div');
+    wrap.className = 'scroll-nav';
+    var up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'scroll-btn';
+    up.setAttribute('aria-label', 'Sayfanın başına git');
+    up.title = 'Sayfanın Başına Git';
+    up.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    var down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'scroll-btn';
+    down.setAttribute('aria-label', 'Sayfanın sonuna git');
+    down.title = 'Sayfanın Sonuna Git';
+    down.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
+    wrap.appendChild(up);
+    wrap.appendChild(down);
+    document.body.appendChild(wrap);
+
+    var hasShown = false;
+    function refresh() {
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var showUp = y > 400;
+      var showDown = max - y > 400;
+      up.style.display = showUp ? 'flex' : 'none';
+      down.style.display = showDown ? 'flex' : 'none';
+      if (showUp || showDown) {
+        wrap.classList.add('show');
+        hasShown = true;
+      } else if (hasShown) {
+        wrap.classList.remove('show');
+      }
+    }
+    window.addEventListener('scroll', refresh, { passive: true });
+    window.addEventListener('resize', refresh);
+    refresh();
+
+    up.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    down.addEventListener('click', function () {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+    });
+  })();
 
   // İletişim tercihi butonları -> form konusunu önceden seç
   var prefBtns = document.querySelectorAll('[data-topic]');

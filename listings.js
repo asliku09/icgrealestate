@@ -38,7 +38,13 @@ var ListingsApp = (function () {
     for (i = 0; i < lines.length; i++) {
       if (i !== 0 && i !== locIx) facts.push(lines[i]);
     }
-    return { id: l.id, price: price, location: loc, facts: facts, cover: l.cover, gallery: l.gallery };
+    /* Blok 26.4: zengin içerik + açıklama satırı işareti özet nesneye
+       taşınır (detay render'ı bu özetle çalışır). */
+    return {
+      id: l.id, price: price, location: loc, facts: facts,
+      cover: l.cover, gallery: l.gallery,
+      _rich: l._rich, _descLine: l._descLine
+    };
   }
 
   function NL(l) {
@@ -57,6 +63,24 @@ var ListingsApp = (function () {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* Blok 26.4: zengin ilan açıklaması + YouTube (portal metadata'dan
+     listing_public_content view ile gelir). Yalnız DOĞRULANMIŞ içerik
+     render edilir: HTML önce ICGDescSanitize ile allowlist'ten geçirilir;
+     video kimliği 11 karakter biçimi doğrulanır (raw URL iframe'e
+     konulmaz). View yoksa / alan boşsa '' döner → eski davranış. */
+  function richDescHtml(l) {
+    var rich = l && l._rich;
+    var html = rich && rich.description_html ? String(rich.description_html) : '';
+    if (!html || !window.ICGDescSanitize) return '';
+    return window.ICGDescSanitize.sanitize(html);
+  }
+
+  function richVideoId(l) {
+    var rich = l && l._rich;
+    var v = rich && rich.youtube_video_id ? String(rich.youtube_video_id) : '';
+    return /^[A-Za-z0-9_-]{11}$/.test(v) ? v : '';
   }
 
   function parseFact(line) {
@@ -78,9 +102,14 @@ var ListingsApp = (function () {
   }
 
   function parsedFacts(listing) {
+    var richVar = richDescHtml(listing);
     return (listing.facts || []).map(parseFact).filter(function (f) {
       if (!f.v) return false;
       if (isUnspecified(f.v)) return false;
+      /* Blok 26.4: zengin açıklama ayrı blokta gösteriliyorsa aynı metnin
+         tablodaki düz satırı gizlenir (çift gösterim olmasın). Zengin
+         içerik yoksa eski davranış aynen korunur. */
+      if (richVar && listing._descLine && f.v === listing._descLine) return false;
       if (f.k) {
         if (isUnspecified(f.k)) return false;
         return !BANNED.test(trLow(f.k));
@@ -159,7 +188,7 @@ var ListingsApp = (function () {
     return CATS[0];
   }
 
-  function detailUrl(id) { return pages.detail + '?id=' + encodeURIComponent(id); }
+  function detailUrl(id) { return pages.detail + '#id=' + encodeURIComponent(id); }
   function listUrl(cat) { return pages.list + (cat ? '?kategori=' + encodeURIComponent(cat) : ''); }
 
   function cardHtml(l) {
@@ -185,7 +214,9 @@ var ListingsApp = (function () {
 
   function getQuery(name) {
     var m = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search || '');
-    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+    if (m) return decodeURIComponent(m[1].replace(/\+/g, ' '));
+    var h = new RegExp('[#&]' + name + '=([^&]*)').exec(window.location.hash || '');
+    return h ? decodeURIComponent(h[1].replace(/\+/g, ' ')) : '';
   }
 
   /* Bilgisi duzgun cekilemeyen ilanlari gizle: fiyati da ozellik satiri da yoksa gosterme */
@@ -353,6 +384,14 @@ var ListingsApp = (function () {
     if (l.cover) photos.push(l.cover);
     (l.gallery || []).forEach(function (g) { if (photos.indexOf(g) === -1) photos.push(g); });
     if (!photos.length) photos.push(cat.img);
+    var gix = 0;
+    function showPhoto(i, relative) {
+      if (!photos.length) return;
+      var next = relative ? gix + i : i;
+      gix = ((next % photos.length) + photos.length) % photos.length;
+      if (main) { main.src = photos[gix]; main.style.display = ''; }
+      for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.toggle('on', j === gix);
+    }
     var facts = parsedFacts(l);
     var rows = facts.map(function (f) {
       if (!f.k) return '<tr class="fnote"><td colspan="2">' + esc(f.v) + '</td></tr>';
@@ -368,10 +407,30 @@ var ListingsApp = (function () {
     if (oda) waLines.push('Oda Sayısı: ' + oda);
     if (l.location) waLines.push('Adres: ' + l.location);
     var waText = waLines.join('\n');
+    /* Blok 26.4: video + zengin açıklama bölümleri (galeriden BAĞIMSIZ;
+       video/açıklama yoksa bölüm hiç render edilmez → boş alan yok). */
+    var vid = richVideoId(l);
+    var descHtml = richDescHtml(l);
+    var extraHtml = '';
+    if (vid) {
+      extraHtml +=
+        '<section class="idesc"><h2>Tanıtım Videosu</h2>' +
+        '<div class="ivideo" data-yt="' + esc(vid) + '">' +
+        '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="' + esc(title) + ' tanıtım videosu" loading="lazy">' +
+        '<button type="button" class="ivideo-play" aria-label="Videoyu oynat"></button>' +
+        '</div></section>';
+    }
+    if (descHtml) {
+      extraHtml +=
+        '<section class="idesc"><h2>Açıklama</h2>' +
+        '<div class="idesc-rich">' + descHtml + '</div></section>';
+    }
     host.innerHTML =
       '<p class="crumbs"><a href="' + pages.home + '">Anasayfa</a> / <a href="' + pages.list + '">İlanlar</a> / <span>' + esc(title) + '</span></p>' +
       '<div class="detail-grid">' +
-      '<div class="gallery"><div class="gmain"><img id="gMain" src="' + esc(photos[0]) + '" alt="' + esc(title) + '" onerror="this.style.display=\'none\'"></div>' +
+      '<div class="gallery"><div class="gmain" id="gMainWrap" tabindex="0"><img id="gMain" src="' + esc(photos[0]) + '" alt="' + esc(title) + '" onerror="this.style.display=\'none\'">' +
+      (photos.length > 1 ? '<button type="button" class="gprev" id="gPrev" aria-label="Önceki fotoğraf">‹</button><button type="button" class="gnext" id="gNext" aria-label="Sonraki fotoğraf">›</button>' : '') +
+      '</div>' +
       (photos.length > 1 ? '<div class="gthumbs">' + photos.map(function (p, ix) {
         return '<img src="' + esc(p) + '" alt="' + esc(title) + ' ' + (ix + 1) + '" class="' + (ix === 0 ? 'on' : '') + '" data-src="' + esc(p) + '" loading="lazy" onerror="this.style.display=\'none\'">';
       }).join('') + '</div>' : '') + '</div>' +
@@ -384,14 +443,44 @@ var ListingsApp = (function () {
       '<div class="contact-btns">' +
       '<a class="btn btn-gold" href="tel:+902122441314">0212 244 13 14</a>' +
       '<a class="btn btn-outline-dark" target="_blank" rel="noopener" href="https://wa.me/905323881072?text=' + encodeURIComponent(waText) + '">WhatsApp ile Sorun</a>' +
-      '</div></div></div>';
+      '</div></div></div>' +
+      extraHtml;
+    /* Blok 26.4: video oynatma — küçük resme tıklanınca lazy iframe
+       (youtube-nocookie; kimlik yukarıda doğrulanmış 11 karakter id). */
+    var ivideo = host.querySelector('.ivideo');
+    if (ivideo) {
+      var ytId = ivideo.getAttribute('data-yt') || '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(ytId)) {
+        ivideo.querySelector('.ivideo-play').addEventListener('click', function () {
+          if (ivideo.querySelector('iframe')) return;
+          ivideo.innerHTML =
+            '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(ytId) +
+            '?autoplay=1&rel=0" title="Tanıtım videosu" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        });
+      }
+    }
     var main = document.getElementById('gMain');
     var thumbs = host.querySelectorAll('.gthumbs img');
     for (var t = 0; t < thumbs.length; t++) {
-      thumbs[t].addEventListener('click', function () {
-        if (main) { main.src = this.getAttribute('data-src'); main.style.display = ''; }
-        for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.remove('on');
-        this.classList.add('on');
+      (function (ix) {
+        thumbs[ix].addEventListener('click', function () { showPhoto(ix); });
+      })(t);
+    }
+    var bp = document.getElementById('gPrev');
+    var bn = document.getElementById('gNext');
+    if (bp) bp.addEventListener('click', function () { showPhoto(gix - 1); });
+    if (bn) bn.addEventListener('click', function () { showPhoto(gix + 1); });
+    document.__icgGalShow = showPhoto;
+    if (!document.__icgGalKeys) {
+      document.__icgGalKeys = true;
+      document.addEventListener('keydown', function (ev) {
+        if (typeof document.__icgGalShow !== 'function') return;
+        var wrap = document.getElementById('gMainWrap');
+        if (!wrap) return;
+        var tag = (ev.target && ev.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.key === 'ArrowLeft') { document.__icgGalShow(-1, true); ev.preventDefault(); }
+        else if (ev.key === 'ArrowRight') { document.__icgGalShow(1, true); ev.preventDefault(); }
       });
     }
   }

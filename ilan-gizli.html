@@ -14,10 +14,10 @@
   <style>
     .gprice{font-family:var(--font-serif);font-size:clamp(1.6rem,3vw,2.1rem);color:var(--ink);text-align:center;margin:8px 0 4px}
     .gallery{margin:22px 0}
-    .gallery .gmain img{width:100%;border-radius:4px}
+    .gallery .gmain img{width:100%;aspect-ratio:16/9;object-fit:contain;background:var(--card);border-radius:4px;display:block}
     .gallery .gthumbs{display:flex;gap:8px;margin-top:8px;overflow-x:auto}
-    .gallery .gthumbs img{width:88px;height:66px;object-fit:cover;border-radius:4px;cursor:pointer;opacity:.7;border:2px solid transparent}
-    .gallery .gthumbs img.on{opacity:1;border-color:var(--gold)}
+    .gallery .gthumbs img{width:88px;aspect-ratio:16/9;height:auto;object-fit:contain;background:var(--card);flex-shrink:0;border-radius:4px;cursor:pointer;opacity:.7;border:2px solid transparent}
+    .gallery .gthumbs img.on{opacity:1;border-color:var(--gold)}.gallery .gmain{position:relative}.gallery .gprev,.gallery .gnext{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:rgba(20,17,13,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}.gallery .gprev{left:10px}.gallery .gnext{right:10px}@media(max-width:640px){.gallery .gprev,.gallery .gnext{width:48px;height:48px;font-size:24px}}
     .gfacts p{margin-bottom:6px}
     @media(max-width:640px){.gprice{font-size:1.5rem}}
   </style>
@@ -47,7 +47,7 @@
     </div>
   </header>
 
-  <section class="section section-tight" style="padding-top:130px">
+  <section class="section section-tight">
     <div id="gizliDetail">
       <div class="container narrow"><p class="muted center">İlan yükleniyor…</p></div>
     </div>

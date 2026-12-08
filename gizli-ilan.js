@@ -88,8 +88,10 @@ var GizliIlan = (function () {
           '" data-ix="' + i + '"' + (i === 0 ? ' class="on"' : '') + '>';
       }).join('');
       gallery =
-        '<div class="gallery"><div class="gmain"><img id="gMain" src="' + esc(photos[0].url) +
-        '" alt="' + esc(listing.title) + '"></div>' +
+        '<div class="gallery"><div class="gmain" id="gMainWrap" tabindex="0"><img id="gMain" src="' + esc(photos[0].url) +
+        '" alt="' + esc(listing.title) + '">' +
+        (photos.length > 1 ? '<button type="button" class="gprev" id="gPrev" aria-label="Önceki fotoğraf">‹</button><button type="button" class="gnext" id="gNext" aria-label="Sonraki fotoğraf">›</button>' : '') +
+        '</div>' +
         (photos.length > 1 ? '<div class="gthumbs">' + thumbs + '</div>' : '') + '</div>';
     }
 
@@ -116,11 +118,34 @@ var GizliIlan = (function () {
 
     var main = document.getElementById('gMain');
     var thumbs = document.querySelectorAll('#gizliDetail .gthumbs img');
+    var urls = photos.map(function (p) { return p.url; });
+    var gix = 0;
+    function showPhoto(i, relative) {
+      if (!urls.length) return;
+      var next = relative ? gix + i : i;
+      gix = ((next % urls.length) + urls.length) % urls.length;
+      if (main) main.src = urls[gix];
+      for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.toggle('on', j === gix);
+    }
     for (var i = 0; i < thumbs.length; i++) {
-      thumbs[i].addEventListener('click', function () {
-        for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.remove('on');
-        this.classList.add('on');
-        if (main) main.src = this.src;
+      (function (ix) {
+        thumbs[ix].addEventListener('click', function () { showPhoto(ix); });
+      })(i);
+    }
+    var bp = document.getElementById('gPrev');
+    var bn = document.getElementById('gNext');
+    if (bp) bp.addEventListener('click', function () { showPhoto(-1, true); });
+    if (bn) bn.addEventListener('click', function () { showPhoto(1, true); });
+    document.__icgGalShow = showPhoto;
+    if (!document.__icgGalKeys) {
+      document.__icgGalKeys = true;
+      document.addEventListener('keydown', function (ev) {
+        if (typeof document.__icgGalShow !== 'function') return;
+        if (!document.getElementById('gMainWrap')) return;
+        var tag = (ev.target && ev.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.key === 'ArrowLeft') { document.__icgGalShow(-1, true); ev.preventDefault(); }
+        else if (ev.key === 'ArrowRight') { document.__icgGalShow(1, true); ev.preventDefault(); }
       });
     }
     if (document.title) document.title = (listing.title || 'Özel İlan') + ' | ICG Real Estate';
