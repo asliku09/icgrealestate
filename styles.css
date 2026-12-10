@@ -577,10 +577,41 @@ section[id]{scroll-margin-top:164px}
 /* 6) Footer marka bloğu KALDIRILDI (istek): footer 3 kolona indi — anasayfa
    (.home) grid oranları yeniden dengelendi. Diğer sayfalar 4 kolon kalır. */
 @media(min-width:961px){
-  .home .footer-grid{grid-template-columns:1.2fr .8fr 1fr}
+  .footer-grid{grid-template-columns:1.2fr .8fr 1fr}
 }
 
 /* 7) Footer iletişim: adres haritaya, telefonlar aramaya gider — alt çizgi
    YOK (istek); hover'da yalnız renk altın olur. Anasayfa (.home) scope'u. */
-.home .footer-grid p a{color:inherit;text-decoration:none;transition:color .15s}
-.home .footer-grid p a:hover{color:var(--gold)}
+.footer-grid p a{color:inherit;text-decoration:none;transition:color .15s}
+.footer-grid p a:hover{color:var(--gold)}
+
+/* ============================================================
+   BLOK 31 (devam) — TÜM SAYFALARDA ORTAK HEADER/BAŞLIK/FOOTER
+   Ana sayfa tasarımı standart kabul edildi: header markup
+   (.header-home + icg-words + divider) ve footer (markasız 3 kolon)
+   tüm sayfalarda aynı; başlık alanları ana sayfa hero tipografisiyle.
+   ============================================================ */
+
+/* 8) Sayfa başlık alanı (page-hero): ana sayfa hero dilinde */
+.page-hero{text-align:left;padding:72px 0 52px}
+.page-hero .hero-eyebrow{display:inline-block;font-size:.78rem;font-weight:400;letter-spacing:4px;text-transform:uppercase;color:var(--gold);border-bottom:1px solid rgba(211,158,80,.6);padding-bottom:8px;margin-bottom:18px}
+.page-hero h1{font-family:'Tangerine','Cormorant Garamond',Georgia,serif;font-weight:700;color:#fff;font-size:clamp(2.6rem,5.4vw,4rem);line-height:1.1;max-width:640px;text-shadow:0 3px 26px rgba(0,0,0,.55)}
+.page-hero p{max-width:640px;font-size:1.05rem;color:rgba(255,255,255,.82);margin-top:10px}
+@media(max-width:600px){
+  .page-hero{padding:48px 0 40px}
+  .page-hero h1{font-size:clamp(2rem,8.6vw,2.9rem)}
+  .page-hero p{font-size:1rem}
+}
+
+/* 9) Detay başlıkları: aynı tipografi (sayfanın kendi renklerinde) */
+.blog-detail h1, .dinfo h1, #gizliDetail h2{
+  font-family:'Tangerine','Cormorant Garamond',Georgia,serif;
+  font-weight:700;
+  font-size:clamp(2.4rem,4.6vw,3.4rem);
+  line-height:1.12;
+  color:var(--ink);
+  text-align:left;
+}
+/* Gizli ilan başlık alanı da solda, eyebrow ana sayfa diliyle */
+#gizliDetail .eyebrow{text-align:left;display:inline-block;border-bottom:1px solid rgba(211,158,80,.6);padding-bottom:6px}
+#gizliDetail .muted.center{text-align:left}
