@@ -558,7 +558,7 @@ section[id]{scroll-margin-top:164px}
 /* 4) Mobil: telefon/WhatsApp kutuları sol altta (yalnız anasayfa — .home).
    Aşağı kaydır butonu zaten sağ altta; işlevler korunur. */
 @media(max-width:960px){
-  .home .side-rail{top:auto;bottom:22px;left:14px;flex-direction:row;
+  .home .side-rail{top:auto;bottom:12px;left:14px;flex-direction:row;
     border:1px solid rgba(211,158,80,.35)}
   .home .rail-btn{border-bottom:0;border-right:1px solid rgba(211,158,80,.35)}
   .home .rail-btn:last-child{border-right:0}
