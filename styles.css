@@ -615,3 +615,8 @@ section[id]{scroll-margin-top:164px}
 /* Gizli ilan başlık alanı da solda, eyebrow ana sayfa diliyle */
 #gizliDetail .eyebrow{text-align:left;display:inline-block;border-bottom:1px solid rgba(211,158,80,.6);padding-bottom:6px}
 #gizliDetail .muted.center{text-align:left}
+
+/* BLOK 31 — Türkçe karakter uyumu: İ/ğ/ş içeren başlıklarda Tangerine
+   yerine Cormorant Garamond italic (tam Türkçe destekli en yakın zarif
+   alternatif). app.js tk-yazi sınıfını otomatik ekler/kaldırır. */
+.tk-yazi{font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif !important;font-style:italic;letter-spacing:.5px}

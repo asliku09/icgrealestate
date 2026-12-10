@@ -273,3 +273,34 @@
     }
   }
 })();
+
+/* ============================================================
+   BLOK 31 — Türkçe karakter uyumu (font fallback)
+   Tangerine (el yazısı başlık fontu) İ/ğ/Ğ/ş/Ş karakterlerini
+   içermediğinden; bu karakterleri barındıran başlıklar en yakın
+   alternatif olan Cormorant Garamond italic'e otomatik düşer.
+   Jost/Cormorant tam Türkçe destekli olduğundan menü/metinler
+   etkilenmez. MutationObserver ile dinamik render'ları da kapsar.
+   ============================================================ */
+(function () {
+  'use strict';
+  var TK = /[İğĞşŞ]/;
+  var SEL = '.page-hero h1, .blog-detail h1, .dinfo h1, #gizliDetail h2, .hero h1';
+  function tkDuzelt(root) {
+    try {
+      var liste = (root || document).querySelectorAll(SEL);
+      for (var i = 0; i < liste.length; i++) {
+        var el = liste[i];
+        if (TK.test(el.textContent)) el.classList.add('tk-yazi');
+        else if (el.classList.contains('tk-yazi')) el.classList.remove('tk-yazi');
+      }
+    } catch (e) { /* sessiz: tasarım etkilenmez */ }
+  }
+  tkDuzelt(document);
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(function () { tkDuzelt(document); })
+      .observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', function () { tkDuzelt(document); });
+  }
+})();
