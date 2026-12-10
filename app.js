@@ -141,7 +141,10 @@
   if (btn && nav) {
     btn.addEventListener('click', function () { nav.classList.toggle('open'); });
     nav.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () { nav.classList.remove('open'); });
+      a.addEventListener('click', function () {
+        nav.classList.remove('open');
+        if (typeof bandYukOlcer === 'function') bandYukOlcer(); // menü kapandı; band ölçüsünü tazele
+      });
     });
   }
 
@@ -150,6 +153,26 @@
   window.addEventListener('scroll', function () {
     if (header) header.classList.toggle('scrolled', window.scrollY > 10);
   });
+
+  // Mobil: sabit header bandının GERÇEK yüksekliğini scroll-margin'e aktar.
+  // CSS (max-width:960px) bloğundaki section[id]{scroll-margin-top:calc(var(--bandYuk) + 12px)}
+  // bu ölçümü kullanır; menü açıkken ölçülmez (bant uzar, ölçüm yanıltır).
+  // Masaüstünde değişken hiç set edilmez → 164px natif davranışı aynen korunur.
+  var MOBILE_MQ = window.matchMedia('(max-width: 960px)');
+  function bandYukOlcer() {
+    if (!header || !MOBILE_MQ.matches) {
+      document.documentElement.style.removeProperty('--bandYuk');
+      return;
+    }
+    if (nav && nav.classList.contains('open')) return; // menü açıkken ölçme
+    document.documentElement.style.setProperty('--bandYuk', header.offsetHeight + 'px');
+  }
+  bandYukOlcer();
+  window.addEventListener('resize', bandYukOlcer);
+  // İlk ölçümdeğeri yazı tipleri/görseller oturmadan erken alınabilir;
+  // load ve font hazır olduğunda (ve menü her kapandığında) tazele.
+  window.addEventListener('load', bandYukOlcer);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(bandYukOlcer);
 
   // Yıl
   var y = document.getElementById('year');

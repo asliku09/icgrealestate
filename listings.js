@@ -191,13 +191,23 @@ var ListingsApp = (function () {
   function detailUrl(id) { return pages.detail + '#id=' + encodeURIComponent(id); }
   function listUrl(cat) { return pages.list + (cat ? '?kategori=' + encodeURIComponent(cat) : ''); }
 
+  /* BLOK 30: filigran (/wm/) kaynakli gorsel tespiti. Supabase public
+     bucket kopyalari .../wm/... yolludur; kucuk gosterimlerde (kart
+     kapi + galeri kucukleri) filigrani tamamen kadraj disi birakan
+     CSS sinifi (.wm-crop) bu URL'lere eklenir. Buyuk ana foto (gmain)
+     filigraniyla TAM gosterilir — sinif eklenmez. */
+  function isWmUrl(u) {
+    return typeof u === 'string' && u.indexOf('/wm/') !== -1;
+  }
+
   function cardHtml(l) {
     var cat = catOf(categoryOf(l));
     var cover = l.cover || cat.img;
     var status = statusOf(l);
     var title = titleOf(l);
+    var coverCls = isWmUrl(cover) ? ' wm-crop' : '';
     return '<a class="lcard" href="' + detailUrl(l.id) + '">' +
-      '<span class="lphoto"><img src="' + esc(cover) + '" alt="' + esc(title) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '<span class="lphoto"><img class="' + coverCls + '" src="' + esc(cover) + '" alt="' + esc(title) + '" loading="lazy" onerror="this.style.display=\'none\';if(window.console&&console.warn)console.warn(\'ICG: kapak fotoğrafı yüklenemedi\',this.src)">' +
       (status ? '<span class="lbadge">' + esc(status) + '</span>' : '') + '</span>' +
       '<span class="lbody">' +
       (l.price ? '<strong class="lprice">' + esc(l.price) + '</strong>' : '') +
@@ -385,12 +395,38 @@ var ListingsApp = (function () {
     (l.gallery || []).forEach(function (g) { if (photos.indexOf(g) === -1) photos.push(g); });
     if (!photos.length) photos.push(cat.img);
     var gix = 0;
+    /* BLOK 30: eksik filigran kopyaları sessizce gizlenmez — galeride
+       kaç fotoğrafın yüklenemediği görünür bir notla bildirilir. */
+    var failCount = 0, failNote = null;
+    function reportFail() {
+      failCount++;
+      var g = document.querySelector('.gallery');
+      if (!g) return;
+      if (!failNote) {
+        failNote = document.createElement('p');
+        failNote.className = 'gwarn';
+        g.appendChild(failNote);
+      }
+      failNote.textContent = 'Bazı fotoğraflar şu anda yüklenemedi (' + failCount +
+        ' adet). Kısa süre sonra sayfayı yenilemeyi deneyin.';
+    }
+    function trackImgErrors(root) {
+      var imgs = root.querySelectorAll('.gmain img, .gthumbs img');
+      for (var i = 0; i < imgs.length; i++) {
+        (function (im) {
+          if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) {
+            reportFail();
+          }
+          im.addEventListener('error', reportFail);
+        })(imgs[i]);
+      }
+    }
     function showPhoto(i, relative) {
       if (!photos.length) return;
       var next = relative ? gix + i : i;
       gix = ((next % photos.length) + photos.length) % photos.length;
       if (main) { main.src = photos[gix]; main.style.display = ''; }
-      for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.toggle('on', j === gix);
+      for (var j = 0; j < thumbBoxes.length; j++) thumbBoxes[j].classList.toggle('on', j === gix);
     }
     var facts = parsedFacts(l);
     var rows = facts.map(function (f) {
@@ -432,7 +468,8 @@ var ListingsApp = (function () {
       (photos.length > 1 ? '<button type="button" class="gprev" id="gPrev" aria-label="Önceki fotoğraf">‹</button><button type="button" class="gnext" id="gNext" aria-label="Sonraki fotoğraf">›</button>' : '') +
       '</div>' +
       (photos.length > 1 ? '<div class="gthumbs">' + photos.map(function (p, ix) {
-        return '<img src="' + esc(p) + '" alt="' + esc(title) + ' ' + (ix + 1) + '" class="' + (ix === 0 ? 'on' : '') + '" data-src="' + esc(p) + '" loading="lazy" onerror="this.style.display=\'none\'">';
+        var cls = isWmUrl(p) ? ' wm-crop' : '';
+        return '<span class="gthumb' + (ix === 0 ? ' on' : '') + '"><img class="' + cls + '" src="' + esc(p) + '" alt="' + esc(title) + ' ' + (ix + 1) + '" data-src="' + esc(p) + '" loading="lazy" onerror="this.style.display=\'none\'"></span>';
       }).join('') + '</div>' : '') + '</div>' +
       '<div class="dinfo">' +
       '<span class="dbadges">' + esc(cat.name) + (status ? ' • ' + esc(status) : '') + '</span>' +
@@ -460,12 +497,14 @@ var ListingsApp = (function () {
       }
     }
     var main = document.getElementById('gMain');
+    var thumbBoxes = host.querySelectorAll('.gthumbs .gthumb');
     var thumbs = host.querySelectorAll('.gthumbs img');
     for (var t = 0; t < thumbs.length; t++) {
       (function (ix) {
         thumbs[ix].addEventListener('click', function () { showPhoto(ix); });
       })(t);
     }
+    trackImgErrors(host);
     var bp = document.getElementById('gPrev');
     var bn = document.getElementById('gNext');
     if (bp) bp.addEventListener('click', function () { showPhoto(gix - 1); });

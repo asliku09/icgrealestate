@@ -105,14 +105,14 @@ var SupabaseListings = (function () {
       .catch(function () { return null; });
   }
 
-  function merge(dbRows, jsonRows) {
-    var seen = {};
-    var out = [];
-    (dbRows || []).forEach(function (l) { seen[l.id] = true; out.push(l); });
-    (jsonRows || []).forEach(function (l) {
-      if (!seen[l.id]) out.push(l);
-    });
-    return out;
+  /* BLOK 30: statik ilanlar.json ARTIK canlı listeye karışmaz.
+     Canlı (http/https) sitede yalnız public_listings view satırları
+     gösterilir; legacy JSON ilanları (ilan1..4 test ilanları) yalnız
+     yerel dosya önizlemesinde (file://, Supabase'e erişilemediğinde)
+     fallback olarak kalır. DB erişilemezse canlı listede boş liste +
+     "ilan bulunmuyor" notu görünür — test ilanları ASLA görünmez. */
+  function isLocalPreview() {
+    return window.location.protocol === 'file:';
   }
 
   function fetchRich() {
@@ -142,8 +142,8 @@ var SupabaseListings = (function () {
     return Promise.all([fetchView(), fetchJson(JSON_URL), fetchRich()]).then(function (parts) {
       var dbRows = parts[0];
       var payload = dbRows === null
-        ? { listings: parts[1] }
-        : { listings: merge(dbRows, parts[1]) };
+        ? { listings: isLocalPreview() ? parts[1] : [] }
+        : { listings: dbRows };
       /* Blok 26.4: zengin içerik ilanlara eklenir (yalnız DB satırları;
          legacy json ilanlarında rich yok → fallback). Özet (_n) önbelleği
          varsa da tazelenir — aksi halde yenilemede eski kopya kalır. */

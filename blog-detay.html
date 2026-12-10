@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog Yazısı | ICG Real Estate – Beyoğlu, İstanbul</title>
+  <meta name="description" content="ICG Real Estate blog yazısı: gayrimenkul rehberleri ve güncel içerikler.">
+  <link rel="icon" type="image/jpeg" href="logo/logo icg.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&family=Tangerine:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6">
+</head>
+<body>
+
+  <header class="header header-solid" id="header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate logosu" class="brand-logo"></span>
+        <span class="brand-titles">
+          <span class="brand-text">ICG <em>Real Estate</em></span>
+          <span class="brand-badge">Sektörde 15. Yıl</span>
+        </span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="index.html#hakkimizda">Hakkımızda</a>
+        <a href="faaliyetler.html">Faaliyetlerimiz</a>
+        <a href="ilanlar.html">İlanlar</a>
+        <a href="blog.html" class="active">Bloglar</a>
+        <a href="index.html#kadro">Kadromuz</a>
+        <a href="index.html#iletisim">İletişim</a>
+        <span class="nav-phone"><a href="tel:+902122441314">0212 244 13 14</a></span>
+      </nav>
+      <div class="header-actions">
+        <a href="tel:+902122441314" class="header-phone">0212 244 13 14</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section section-tight">
+    <div class="container" id="blogDetail">
+      <div class="team-skeleton">Yazı yükleniyor…</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate" class="footer-logo"></span>
+        <div class="icg-expand" aria-label="ICG açılımı: Investment Connection Global" lang="en">
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-i.png?v=2" alt="I"></span><span class="icg-word">INVESTMENT</span></div>
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-c.png?v=2" alt="C"></span><span class="icg-word">CONNECTION</span></div>
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-g.png?v=2" alt="G"></span><span class="icg-word">GLOBAL</span></div>
+        </div>
+      </div>
+      <div>
+        <h4>İletişim</h4>
+        <p>Tomtom, İstiklal Cd. Beyoğlu İş Merkezi Kat 5,<br>34443 Beyoğlu / İstanbul</p>
+        <p class="footer-phones"><a href="tel:+902122441314">0212 244 13 14</a><br><a href="tel:+905323881072">0532 388 10 72</a></p>
+      </div>
+      <div>
+        <h4>Menü</h4>
+        <a href="index.html#hakkimizda">Hakkımızda</a>
+        <a href="faaliyetler.html">Faaliyetlerimiz</a>
+        <a href="ilanlar.html">İlanlar</a>
+        <a href="blog.html" class="active">Bloglar</a>
+        <a href="index.html#iletisim">İletişim</a>
+      </div>
+      <div>
+        <h4>Çalışma Saatleri</h4>
+        <p>Hafta içi: 09:30 – 20:00<br>Cumartesi: 09:30 – 20:00<br>Pazar: 12:00 – 18:00</p>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© <span id="year"></span> ICG Real Estate — Tüm hakları saklıdır.</span></div>
+  </footer>
+
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script src="team-fallback.js"></script>
+  <script src="app.js"></script>
+  <script src="ilanlar-fallback.js"></script>
+  <script src="desc-sanitize.js"></script>
+  <script src="cms-supabase.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    function getQuery(name) {
+      var m = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search || '');
+      if (m) return decodeURIComponent(m[1].replace(/\+/g, ' '));
+      var h = new RegExp('[#&]slug=([^&]*)').exec(window.location.hash || '');
+      return h ? decodeURIComponent(h[1].replace(/\+/g, ' ')) : '';
+    }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function render(y) {
+      var host = document.getElementById('blogDetail');
+      if (!host) return;
+      var title = y.title || 'Yazı';
+      document.title = title + ' | ICG Real Estate';
+      var cover = y.cover_url
+        ? '<div class="blog-cover"><img src="' + esc(y.cover_url) + '" alt="' + esc(title) + '" loading="lazy"></div>'
+        : '';
+      var tarih = y.published_at ? new Date(y.published_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      var content = window.ICGDescSanitize
+        ? window.ICGDescSanitize.sanitize(y.content_html || '')
+        : '';
+      host.innerHTML =
+        '<p class="crumbs"><a href="blog.html">Blog</a> / <span>' + esc(title) + '</span></p>' +
+        '<div class="blog-detail">' +
+        (cover) +
+        '<h1>' + esc(title) + '</h1>' +
+        (content ? '<div class="idesc-rich blog-rich">' + content + '</div>' : '<p class="muted">Bu yazının içeriği henüz girilmemiş.</p>') +
+        '</div>' +
+        '<p class="crumbs" style="margin-top:18px"><a href="blog.html">← Blog yazılarına dön</a></p>';
+    }
+    window.__ICGCmsBlogDetay = { render: render };
+    if (window.ICGCmsData) {
+      window.ICGCmsData.load().then(function (d) {
+        var slug = getQuery('yazi') || getQuery('id');
+        var y = (d.blog || []).find(function (b) { return b.slug === slug; });
+        render(y || null);
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

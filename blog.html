@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog | ICG Real Estate – Beyoğlu, İstanbul</title>
+  <meta name="description" content="ICG Real Estate blog: gayrimenkul yatırım, kiralama ve ticari gayrimenkul rehberleri.">
+  <link rel="icon" type="image/jpeg" href="logo/logo icg.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&family=Tangerine:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6">
+</head>
+<body>
+
+  <header class="header header-solid" id="header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate logosu" class="brand-logo"></span>
+        <span class="brand-titles">
+          <span class="brand-text">ICG <em>Real Estate</em></span>
+          <span class="brand-badge">Sektörde 15. Yıl</span>
+        </span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="index.html#hakkimizda">Hakkımızda</a>
+        <a href="faaliyetler.html">Faaliyetlerimiz</a>
+        <a href="ilanlar.html">İlanlar</a>
+        <a href="blog.html" class="active">Bloglar</a>
+        <a href="index.html#kadro">Kadromuz</a>
+        <a href="index.html#iletisim">İletişim</a>
+        <span class="nav-phone"><a href="tel:+902122441314">0212 244 13 14</a></span>
+      </nav>
+      <div class="header-actions">
+        <a href="tel:+902122441314" class="header-phone">0212 244 13 14</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="container">
+      <span class="hero-eyebrow">ICG Real Estate</span>
+      <h1>Blog</h1>
+      <p>Gayrimenkul yatırım, kiralama ve ticari gayrimenkul rehberleri.</p>
+    </div>
+  </section>
+
+  <section class="section section-tight">
+    <div class="container">
+      <div class="blog-filters" id="blogFilters">
+        <button data-cat="" class="on">Tümü</button>
+      </div>
+      <div class="blog-grid" id="blogGrid">
+        <div class="team-skeleton">Yazılar yükleniyor…</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate" class="footer-logo"></span>
+        <div class="icg-expand" aria-label="ICG açılımı: Investment Connection Global" lang="en">
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-i.png?v=2" alt="I"></span><span class="icg-word">INVESTMENT</span></div>
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-c.png?v=2" alt="C"></span><span class="icg-word">CONNECTION</span></div>
+          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-g.png?v=2" alt="G"></span><span class="icg-word">GLOBAL</span></div>
+        </div>
+      </div>
+      <div>
+        <h4>İletişim</h4>
+        <p>Tomtom, İstiklal Cd. Beyoğlu İş Merkezi Kat 5,<br>34443 Beyoğlu / İstanbul</p>
+        <p class="footer-phones"><a href="tel:+902122441314">0212 244 13 14</a><br><a href="tel:+905323881072">0532 388 10 72</a></p>
+      </div>
+      <div>
+        <h4>Menü</h4>
+        <a href="index.html#hakkimizda">Hakkımızda</a>
+        <a href="faaliyetler.html">Faaliyetlerimiz</a>
+        <a href="ilanlar.html">İlanlar</a>
+        <a href="blog.html" class="active">Bloglar</a>
+        <a href="index.html#iletisim">İletişim</a>
+      </div>
+      <div>
+        <h4>Çalışma Saatleri</h4>
+        <p>Hafta içi: 09:30 – 20:00<br>Cumartesi: 09:30 – 20:00<br>Pazar: 12:00 – 18:00</p>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© <span id="year"></span> ICG Real Estate — Tüm hakları saklıdır.</span></div>
+  </footer>
+
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script src="team-fallback.js"></script>
+  <script src="app.js"></script>
+  <script src="ilanlar-fallback.js"></script>
+  <script src="desc-sanitize.js"></script>
+  <script src="cms-supabase.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var yazilar = null;
+    var aktifKategori = '';
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function detayUrl(slug) { return 'blog-detay.html?yazi=' + encodeURIComponent(slug); }
+    function renderListe() {
+      var grid = document.getElementById('blogGrid');
+      var filtreBar = document.getElementById('blogFilters');
+      if (!grid) return;
+      var liste = (yazilar || []).filter(function (y) {
+        return !aktifKategori || y.category === aktifKategori;
+      });
+      var kategoriler = {};
+      (yazilar || []).forEach(function (y) { kategoriler[y.category || 'Genel'] = 1; });
+      if (filtreBar) {
+        var btnHtml = '<button data-cat="" class="' + (aktifKategori === '' ? 'on' : '') + '">Tümü</button>';
+        Object.keys(kategoriler).sort().forEach(function (k) {
+          btnHtml += '<button data-cat="' + esc(k) + '" class="' + (aktifKategori === k ? 'on' : '') + '">' + esc(k) + '</button>';
+        });
+        filtreBar.innerHTML = btnHtml;
+        Array.prototype.forEach.call(filtreBar.querySelectorAll('button'), function (b) {
+          b.addEventListener('click', function () {
+            aktifKategori = this.getAttribute('data-cat') || '';
+            renderListe();
+          });
+        });
+      }
+      if (!liste.length) {
+        grid.innerHTML = '<p class="muted">Bu seçimde yazı bulunmuyor.</p>';
+        return;
+      }
+      grid.innerHTML = liste.map(function (y) {
+        var img = y.cover_url
+          ? '<span class="blog-photo"><img src="' + esc(y.cover_url) + '" alt="' + esc(y.title) + '" loading="lazy" onerror="this.style.display=\'none\'"></span>'
+          : '<span class="blog-photo blog-photo-nor"><span>' + esc((y.title || 'B').slice(0, 1)) + '</span></span>';
+        return '<a class="blog-card" href="' + detayUrl(y.slug) + '">' +
+          img +
+          '<span class="blog-body">' +
+          '<span class="blog-title">' + esc(y.title) + '</span>' +
+          (y.excerpt ? '<span class="blog-excerpt">' + esc(y.excerpt) + '</span>' : '') +
+          '</span></a>';
+      }).join('');
+    }
+    window.__ICGCmsBlog = { render: renderListe };
+    if (window.ICGCmsData) {
+      window.ICGCmsData.load().then(function (d) {
+        yazilar = (d.blog || []).slice();
+        renderListe();
+      }).catch(function () { renderListe(); });
+    }
+  })();
+  </script>
+</body>
+</html>

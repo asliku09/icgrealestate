@@ -8,8 +8,8 @@
   <link rel="icon" type="image/jpeg" href="logo/logo icg.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&family=Tangerine:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@300;400;500;600&family=Tangerine:wght@400;700&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -33,15 +33,17 @@
   }
   </script>
 </head>
-<body>
-
-  <!-- ANA MENÜ (hero üzerinde transparan) -->
-  <header class="header" id="header">
+<body class="home">
+  <!-- ANA MENÜ (hero üzerinde transparan) — anasayfa özel hizalama: header-home -->
+  <header class="header header-home" id="header">
     <div class="container header-inner">
       <a href="#anasayfa" class="brand">
         <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate logosu" class="brand-logo"></span>
+        <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-titles">
-          <span class="brand-text">ICG <em>Real Estate</em></span>
+          <span class="icg-words" lang="en" aria-label="Investment Connection Global">
+            <span>Investment</span><span>Connection</span><span>Global</span>
+          </span>
           <span class="brand-badge">Sektörde 15. Yıl</span>
         </span>
       </a>
@@ -49,7 +51,7 @@
         <a href="#hakkimizda">Hakkımızda</a>
         <a href="faaliyetler.html">Faaliyetlerimiz</a>
         <a href="ilanlar.html">İlanlar</a>
-        <a href="#">Bloglar</a>
+        <a href="blog.html">Bloglar</a>
         <a href="#kadro">Kadromuz</a>
         <a href="#iletisim">İletişim</a>
         <span class="nav-phone"><a href="tel:+902122441314">0212 244 13 14</a></span>
@@ -71,8 +73,8 @@
   </div>
 
   <!-- AÇILIŞ: TAKSİM -->
-  <section class="hero" id="anasayfa">
-    <div class="hero-bg taksim"></div>
+  <section class="hero hero-golge" id="anasayfa">
+    <div class="hero-bg"></div>
     <div class="hero-overlay"></div>
     <div class="container hero-content">
       <h1>Kıymetli Mülklerin Adresi</h1>
@@ -173,24 +175,19 @@
   <footer class="footer">
     <div class="container footer-grid">
       <div>
-        <span class="brand-frame"><img src="logo/logo icg.jpg?v=2" alt="ICG Real Estate" class="footer-logo"></span>
-        <div class="icg-expand" aria-label="ICG açılımı: Investment Connection Global" lang="en">
-          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-i.png?v=2" alt="I"></span><span class="icg-word">INVESTMENT</span></div>
-          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-c.png?v=2" alt="C"></span><span class="icg-word">CONNECTION</span></div>
-          <div class="icg-line"><span class="icg-letter"><img src="logo/icg-g.png?v=2" alt="G"></span><span class="icg-word">GLOBAL</span></div>
-        </div>
-      </div>
-      <div>
         <h4>İletişim</h4>
-        <p>Tomtom, İstiklal Cd. Beyoğlu İş Merkezi Kat 5,<br>34443 Beyoğlu / İstanbul</p>
-        <p class="footer-phones"><a href="tel:+902122441314">0212 244 13 14</a><br><a href="tel:+905323881072">0532 388 10 72</a></p>
+        <p><a class="footer-map" href="https://www.google.com/maps?q=41.031555,28.9762339" target="_blank" rel="noopener" aria-label="Adresi Google Haritalar'da aç">Tomtom, İstiklal Cd. Beyoğlu İş Merkezi Kat 5,<br>34443 Beyoğlu / İstanbul</a></p>
+        <p class="footer-phones">
+          <a href="tel:+902122441314" aria-label="Ofis telefonunu ara">0212 244 13 14</a><br>
+          <a href="tel:+905323881072" aria-label="Cep telefonunu ara">0532 388 10 72</a>
+        </p>
       </div>
       <div>
         <h4>Menü</h4>
         <a href="#hakkimizda">Hakkımızda</a>
         <a href="faaliyetler.html">Faaliyetlerimiz</a>
         <a href="ilanlar.html">İlanlar</a>
-        <a href="#">Bloglar</a>
+        <a href="blog.html">Bloglar</a>
         <a href="#kadro">Kadromuz</a>
         <a href="#iletisim">İletişim</a>
       </div>
@@ -204,10 +201,13 @@
 
   <script src="team-fallback.js"></script>
 <script src="team-supabase.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
   <script src="ilanlar-fallback.js"></script>
-  <script src="listings.js"></script>
-<script src="supabase-listings.js"></script>
+  <script src="listings.js?v=5"></script>
+<script src="desc-sanitize.js"></script>
+<script src="cms-supabase.js"></script>
+<script src="cms-content.js"></script>
+<script src="supabase-listings.js?v=5"></script>
   <script>SupabaseListings.boot();</script>
 </body>
 </html>

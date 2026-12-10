@@ -83,9 +83,12 @@ var GizliIlan = (function () {
 
     var gallery = '';
     if (photos && photos.length > 0) {
+      /* BLOK 30: küçük galeri görselleri filigranlı (/wm/) ise filigran
+         tamamen kadraj dışı bırakılır (.gthumb sarmalayıcı + .wm-crop). */
       var thumbs = photos.map(function (p, i) {
-        return '<img src="' + esc(p.url) + '" alt="Fotoğraf ' + (i + 1) +
-          '" data-ix="' + i + '"' + (i === 0 ? ' class="on"' : '') + '>';
+        var cls = p.url && p.url.indexOf('/wm/') !== -1 ? ' wm-crop' : '';
+        return '<span class="gthumb' + (i === 0 ? ' on' : '') + '"><img src="' + esc(p.url) + '" alt="Fotoğraf ' + (i + 1) +
+          '" data-ix="' + i + '" class="' + cls + '"></span>';
       }).join('');
       gallery =
         '<div class="gallery"><div class="gmain" id="gMainWrap" tabindex="0"><img id="gMain" src="' + esc(photos[0].url) +
@@ -118,6 +121,7 @@ var GizliIlan = (function () {
 
     var main = document.getElementById('gMain');
     var thumbs = document.querySelectorAll('#gizliDetail .gthumbs img');
+    var thumbBoxes = document.querySelectorAll('#gizliDetail .gthumbs .gthumb');
     var urls = photos.map(function (p) { return p.url; });
     var gix = 0;
     function showPhoto(i, relative) {
@@ -125,7 +129,7 @@ var GizliIlan = (function () {
       var next = relative ? gix + i : i;
       gix = ((next % urls.length) + urls.length) % urls.length;
       if (main) main.src = urls[gix];
-      for (var j = 0; j < thumbs.length; j++) thumbs[j].classList.toggle('on', j === gix);
+      for (var j = 0; j < thumbBoxes.length; j++) thumbBoxes[j].classList.toggle('on', j === gix);
     }
     for (var i = 0; i < thumbs.length; i++) {
       (function (ix) {
