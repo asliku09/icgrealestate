@@ -299,7 +299,7 @@ section.section{border-top:1px solid var(--line)}
   .section{padding:32px 0}
   .footer-grid{grid-template-columns:1fr}
   .hero h1{font-size:10.5vw;white-space:nowrap}
-  .hero-content{padding-bottom:11vh}
+  .hero-content{padding-bottom:22vh}
   .brand-text{font-size:.8rem;letter-spacing:2px}
   .side-rail{top:auto;bottom:0;flex-direction:row}
   .rail-btn{width:48px;height:48px;border-bottom:0;border-right:1px solid rgba(211,158,80,.35)}
