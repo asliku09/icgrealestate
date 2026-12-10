@@ -567,8 +567,11 @@ section[id]{scroll-margin-top:164px}
 /* 5) Mobil: hero metin konumu dengelenir (başlık + açıklama aynı genişlik) */
 @media(max-width:600px){
   .hero-content{padding-bottom:16vh}
-  .hero h1{font-size:clamp(2.9rem,11.5vw,4rem);max-width:92%}
-  .hero-lead{max-width:92%;font-size:1rem}
+  /* Blok 31 (güncelleme): başlık her mobil genişlikte tek satırda tamamen
+     görünür — 8.6vw genişliğe oranlı, satır aralığı script fontun
+     alt/üst uçlarını kırpmaz; fallback fontta 2 satıra dengeli sarar. */
+  .hero h1{font-size:clamp(2.1rem,8.6vw,2.6rem);line-height:1.15;max-width:94%;text-wrap:balance}
+  .hero-lead{max-width:94%;font-size:1rem}
 }
 
 /* 6) Footer marka bloğu KALDIRILDI (istek): footer 3 kolona indi — anasayfa
